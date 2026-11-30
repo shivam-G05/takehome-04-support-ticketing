@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+.next/
+target/
+__pycache__/
+venv/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+
+# Private drafts of the submission docs (verified, then copied by hand into the real files)
+dummy/
