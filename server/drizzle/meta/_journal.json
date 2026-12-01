@@ -8,6 +8,27 @@
       "when": 1796052654093,
       "tag": "0000_users_and_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796145827773,
+      "tag": "0001_enable_pg_trgm",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796145831430,
+      "tag": "0002_tickets_replies_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796145845762,
+      "tag": "0003_append_only_history",
+      "breakpoints": true
     }
   ]
 }
