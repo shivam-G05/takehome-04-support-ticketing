@@ -11,7 +11,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "db:migrate:prod": "node dist/db/migrate.js",
+    "db:reset": "tsx --env-file-if-exists=.env src/db/reset.ts",
     "seed": "tsx --env-file-if-exists=.env src/seed/seed.ts",
+    "seed:prod": "node dist/seed/seed.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },
