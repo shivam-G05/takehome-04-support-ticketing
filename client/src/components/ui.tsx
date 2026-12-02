@@ -80,4 +80,6 @@ export function Card({ title, children, actions }: { title?: string; children: R
   );
 }
 
-export const inputClass = "w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm";
+/** Form control look without a width, for inline filters. */
+export const fieldClass = "rounded border border-slate-300 bg-white px-3 py-2 text-sm";
+export const inputClass = `w-full ${fieldClass}`;

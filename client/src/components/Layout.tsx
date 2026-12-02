@@ -3,7 +3,8 @@ import { useLogout, useMe } from "../auth/useAuth";
 
 const navItems = [
   { to: "/", label: "Dashboard", end: true },
-  { to: "/tickets/new", label: "New ticket", end: true },
+  { to: "/tickets", label: "Queue", end: true },
+  { to: "/my", label: "My tickets", end: true, agentsOnly: true },
 ];
 
 export function Layout() {
@@ -16,7 +17,7 @@ export function Layout() {
         <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
           <span className="font-semibold">Helpdesk</span>
           <nav className="flex gap-1">
-            {navItems.map((item) => (
+            {navItems.filter((item) => !item.agentsOnly || user?.role === "agent").map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}

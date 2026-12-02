@@ -4,6 +4,7 @@ import { RequireAuth } from "./components/RequireAuth";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NewTicketPage } from "./pages/NewTicketPage";
+import { QueuePage } from "./pages/QueuePage";
 import { TicketPage } from "./pages/TicketPage";
 
 export function App() {
@@ -13,6 +14,8 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
           <Route index element={<DashboardPage />} />
+          <Route path="tickets" element={<QueuePage scope="all" key="all" />} />
+          <Route path="my" element={<QueuePage scope="mine" key="mine" />} />
           <Route path="tickets/new" element={<NewTicketPage />} />
           <Route path="tickets/:id" element={<TicketPage />} />
           <Route
