@@ -1,0 +1,19 @@
+# Render blueprint for the API (free web service). The database is Neon and the
+# client is on Vercel; Vercel forwards /api/* here (see client/vercel.json).
+services:
+  - type: web
+    name: helpdesk-api
+    runtime: node
+    plan: free
+    rootDir: server
+    # Dev dependencies are needed to compile TypeScript.
+    buildCommand: npm ci --include=dev && npm run build
+    # Migrations are idempotent, so running them on every start is safe (the
+    # free plan has no pre-deploy step).
+    startCommand: npm run db:migrate:prod && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # set by hand in the Render dashboard: the Neon connection string
