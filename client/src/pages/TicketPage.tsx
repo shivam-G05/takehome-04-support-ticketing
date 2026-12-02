@@ -284,7 +284,7 @@ function describeEvent(e: TimelineEntry): string {
     case "restored":
       return "restored the ticket";
     case "alert_acknowledged":
-      return "acknowledged the SLA alert";
+      return `acknowledged the SLA alert (cycle ${String(e.meta.slaCycle)})`;
   }
 }
 
