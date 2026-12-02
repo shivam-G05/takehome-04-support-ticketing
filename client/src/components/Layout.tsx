@@ -1,15 +1,20 @@
 import { NavLink, Outlet } from "react-router";
+import { useAlertCount } from "../api/insights";
 import { useLogout, useMe } from "../auth/useAuth";
 
-const navItems = [
-  { to: "/", label: "Dashboard", end: true },
-  { to: "/tickets", label: "Queue", end: true },
-  { to: "/my", label: "My tickets", end: true, agentsOnly: true },
+type NavItem = { to: string; label: string; agentsOnly?: boolean };
+
+const navItems: NavItem[] = [
+  { to: "/", label: "Dashboard" },
+  { to: "/tickets", label: "Queue" },
+  { to: "/my", label: "My tickets", agentsOnly: true },
+  { to: "/alerts", label: "Alerts" },
 ];
 
 export function Layout() {
   const { data: user } = useMe();
   const logout = useLogout();
+  const alertCount = useAlertCount(!!user);
 
   return (
     <div className="min-h-screen">
@@ -17,18 +22,28 @@ export function Layout() {
         <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
           <span className="font-semibold">Helpdesk</span>
           <nav className="flex gap-1">
-            {navItems.filter((item) => !item.agentsOnly || user?.role === "agent").map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `rounded px-3 py-1.5 text-sm ${isActive ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
+            {navItems
+              .filter((item) => !item.agentsOnly || user?.role === "agent")
+              .map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end
+                  className={({ isActive }) =>
+                    `flex items-center gap-1.5 rounded px-3 py-1.5 text-sm ${isActive ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`
+                  }
+                >
+                  {item.label}
+                  {item.to === "/alerts" && !!alertCount.data && (
+                    <span
+                      className="rounded-full bg-red-600 px-1.5 text-xs font-semibold leading-5 text-white"
+                      aria-label={`${alertCount.data} tickets at risk or breaching`}
+                    >
+                      {alertCount.data}
+                    </span>
+                  )}
+                </NavLink>
+              ))}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
             {user && (
