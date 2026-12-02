@@ -3,6 +3,8 @@ import { Layout } from "./components/Layout";
 import { RequireAuth } from "./components/RequireAuth";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
+import { NewTicketPage } from "./pages/NewTicketPage";
+import { TicketPage } from "./pages/TicketPage";
 
 export function App() {
   return (
@@ -11,6 +13,8 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
           <Route index element={<DashboardPage />} />
+          <Route path="tickets/new" element={<NewTicketPage />} />
+          <Route path="tickets/:id" element={<TicketPage />} />
           <Route
             path="*"
             element={

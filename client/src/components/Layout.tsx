@@ -1,7 +1,10 @@
 import { NavLink, Outlet } from "react-router";
 import { useLogout, useMe } from "../auth/useAuth";
 
-const navItems = [{ to: "/", label: "Dashboard", end: true }];
+const navItems = [
+  { to: "/", label: "Dashboard", end: true },
+  { to: "/tickets/new", label: "New ticket", end: true },
+];
 
 export function Layout() {
   const { data: user } = useMe();
