@@ -13,7 +13,7 @@ export async function createTestApp() {
   const t = await createTestDb();
   const app = createApp({ db: t.db, secureCookies: false });
 
-  async function as(actor: Actor) {
+  async function clientFor(actor: Actor) {
     const { token } = await createSession(t.db, actor.id);
     const cookie = `${SESSION_COOKIE}=${token}`;
     return {
@@ -24,8 +24,8 @@ export async function createTestApp() {
     };
   }
 
-  return { ...t, app, as };
+  return { ...t, app, clientFor };
 }
 
 export type TestApp = Awaited<ReturnType<typeof createTestApp>>;
-export type Client = Awaited<ReturnType<TestApp["as"]>>;
+export type Client = Awaited<ReturnType<TestApp["clientFor"]>>;

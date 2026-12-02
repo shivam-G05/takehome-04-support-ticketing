@@ -7,7 +7,10 @@ import { z } from "zod";
 import type { AppDeps } from "../app.js";
 import { CATEGORIES, PRIORITIES, STATUSES } from "../domain/types.js";
 import { currentUser, requireAuth } from "../middleware/auth.js";
+import { toCsv } from "../lib/csv.js";
+import { BulkCommand, runBulk } from "../services/bulk.js";
 import type { Ctx } from "../services/context.js";
+import { exportQueue, listQueue, QueueFilters, QueuePage } from "../services/queue.js";
 import { getReplies, getTicketDetail, getTimeline } from "../services/ticket-views.js";
 import {
   acknowledgeAlert,
@@ -60,6 +63,41 @@ export function ticketRoutes({ db }: AppDeps) {
   async function respondWithTicket(req: Request, id: number) {
     return { ticket: await getTicketDetail(ctx(req), id) };
   }
+
+  // --- The queue (registered before /:id so "export.csv" isn't read as an id) ---
+
+  router.get("/", async (req, res) => {
+    const { actor, now } = ctx(req);
+    res.json(await listQueue(db, actor, QueueFilters.parse(req.query), QueuePage.parse(req.query), now));
+  });
+
+  router.get("/export.csv", async (req, res) => {
+    const { actor, now } = ctx(req);
+    const { rows, truncated } = await exportQueue(db, actor, QueueFilters.parse(req.query), now);
+    const csv = toCsv(
+      ["id", "subject", "status", "priority", "category", "requester_name", "requester_email", "assignee",
+        "created_at", "updated_at", "sla_health", "sla_due_at", "archived_at"],
+      rows.map((t) => [t.id, t.subject, t.status, t.priority, t.category, t.requesterName, t.requesterEmail,
+        t.assignee?.name, t.createdAt, t.updatedAt, t.sla.health, t.sla.dueAt, t.archivedAt]),
+    );
+    const stamp = now.toISOString().slice(0, 16).replace(/[-:T]/g, "");
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="tickets-${stamp}.csv"`);
+    if (truncated) res.setHeader("X-Export-Truncated", "true");
+    res.send(csv);
+  });
+
+  /** Per-ticket results: 200 even when some (or all) tickets were refused. */
+  router.post("/bulk", async (req, res) => {
+    const results = await runBulk(ctx(req), BulkCommand.parse(req.body));
+    res.json({
+      results,
+      succeeded: results.filter((r) => r.ok).length,
+      failed: results.filter((r) => !r.ok).length,
+    });
+  });
+
+  // --- One ticket ---
 
   router.post("/", async (req, res) => {
     const ticket = await createTicket(ctx(req), CreateBody.parse(req.body));

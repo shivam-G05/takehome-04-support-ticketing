@@ -16,9 +16,9 @@ let riley: Client;
 
 beforeAll(async () => {
   t = await createTestApp();
-  sup = await t.as(t.supervisor);
-  jordan = await t.as(t.jordan);
-  riley = await t.as(t.riley);
+  sup = await t.clientFor(t.supervisor);
+  jordan = await t.clientFor(t.jordan);
+  riley = await t.clientFor(t.riley);
 });
 afterAll(async () => {
   await t.close();
