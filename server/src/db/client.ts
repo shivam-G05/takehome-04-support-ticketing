@@ -1,9 +1,10 @@
 import pg from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { env } from "../config.js";
+import type { Database } from "../services/context.js";
 import * as schema from "./schema.js";
 
-export const pool = new pg.Pool({ connectionString: env.DATABASE_URL, max: 10 });
-export const db = drizzle({ client: pool, schema });
-
-export type Db = typeof db;
+/** Opens a connection pool to the app's Postgres (Neon in production, Docker locally). */
+export function connect(databaseUrl: string): { db: Database; pool: pg.Pool } {
+  const pool = new pg.Pool({ connectionString: databaseUrl, max: 10 });
+  return { db: drizzle({ client: pool, schema }), pool };
+}

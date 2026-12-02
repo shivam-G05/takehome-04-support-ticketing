@@ -6,7 +6,8 @@
  */
 import { sql } from "drizzle-orm";
 import { hashPassword } from "../auth/passwords.js";
-import { db, pool } from "../db/client.js";
+import { loadEnv } from "../config.js";
+import { connect } from "../db/client.js";
 import { users, type UserRole } from "../db/schema.js";
 
 const DEMO_PASSWORD = "demo-password-2026";
@@ -19,6 +20,7 @@ const DEMO_USERS: { email: string; name: string; role: UserRole }[] = [
   { email: "taylor@helpdesk.test", name: "Taylor Brooks", role: "agent" },
 ];
 
+const { db, pool } = connect(loadEnv().DATABASE_URL);
 const passwordHash = await hashPassword(DEMO_PASSWORD);
 
 for (const u of DEMO_USERS) {

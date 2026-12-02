@@ -1,10 +1,20 @@
 import cookieParser from "cookie-parser";
 import express from "express";
-import { pool } from "./db/client.js";
+import { sql } from "drizzle-orm";
 import { errorHandler, notFound, requireJsonForWrites } from "./middleware/errors.js";
-import { authRouter } from "./routes/auth.js";
+import { authRoutes } from "./routes/auth.js";
+import { ticketRoutes } from "./routes/tickets.js";
+import { userRoutes } from "./routes/users.js";
+import type { Database } from "./services/context.js";
 
-export function createApp() {
+export type AppDeps = {
+  /** node-postgres in production, PGlite in the route tests. */
+  db: Database;
+  /** Only over HTTPS (production). Local dev and tests run over plain HTTP. */
+  secureCookies: boolean;
+};
+
+export function createApp(deps: AppDeps) {
   const app = express();
 
   // Behind Render's proxy (and Vercel's rewrite): trust the first hop for req.ip / req.secure.
@@ -16,10 +26,12 @@ export function createApp() {
   app.use("/api", requireJsonForWrites);
 
   app.get("/api/health", async (_req, res) => {
-    await pool.query("select 1");
+    await deps.db.execute(sql`select 1`);
     res.json({ ok: true });
   });
-  app.use("/api/auth", authRouter);
+  app.use("/api/auth", authRoutes(deps));
+  app.use("/api/users", userRoutes(deps));
+  app.use("/api/tickets", ticketRoutes(deps));
 
   app.use("/api", notFound);
   app.use(errorHandler);
