@@ -80,7 +80,15 @@ export type QueueItem = Omit<Ticket, "description" | "searchText" | "slaCycle" |
 
 const { description: _d, searchText: _s, ...listColumns } = getTableColumns(tickets);
 
-async function selectItems(db: Database, where: SQL | undefined, order: SQL[], now: Date, limit: number, offset = 0) {
+/** Queue-shaped rows (ticket + assignee name + clock) for any condition. Also used by alerts. */
+export async function selectQueueItems(
+  db: Database,
+  where: SQL | undefined,
+  order: SQL[],
+  now: Date,
+  limit: number,
+  offset = 0,
+): Promise<QueueItem[]> {
   const rows = await db
     .select({ ...listColumns, assigneeName: users.name })
     .from(tickets)
@@ -109,7 +117,7 @@ export async function listQueue(
 ) {
   const where = whereFor(actor, filters);
   const [items, [total]] = await Promise.all([
-    selectItems(db, where, orderFor(filters), now, pageSize, (page - 1) * pageSize),
+    selectQueueItems(db, where, orderFor(filters), now, pageSize, (page - 1) * pageSize),
     db.select({ n: count() }).from(tickets).where(where),
   ]);
   return { items, total: total?.n ?? 0, page, pageSize };
@@ -119,7 +127,7 @@ export async function listQueue(
 export const EXPORT_LIMIT = 5000;
 
 export async function exportQueue(db: Database, actor: Actor, filters: QueueFilters, now: Date) {
-  const rows = await selectItems(db, whereFor(actor, filters), orderFor(filters), now, EXPORT_LIMIT + 1);
+  const rows = await selectQueueItems(db, whereFor(actor, filters), orderFor(filters), now, EXPORT_LIMIT + 1);
   return { rows: rows.slice(0, EXPORT_LIMIT), truncated: rows.length > EXPORT_LIMIT };
 }
 

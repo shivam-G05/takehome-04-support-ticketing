@@ -3,6 +3,7 @@ import express from "express";
 import { sql } from "drizzle-orm";
 import { errorHandler, notFound, requireJsonForWrites } from "./middleware/errors.js";
 import { authRoutes } from "./routes/auth.js";
+import { alertRoutes, dashboardRoutes } from "./routes/insights.js";
 import { ticketRoutes } from "./routes/tickets.js";
 import { userRoutes } from "./routes/users.js";
 import type { Database } from "./services/context.js";
@@ -32,6 +33,8 @@ export function createApp(deps: AppDeps) {
   app.use("/api/auth", authRoutes(deps));
   app.use("/api/users", userRoutes(deps));
   app.use("/api/tickets", ticketRoutes(deps));
+  app.use("/api/alerts", alertRoutes(deps));
+  app.use("/api/dashboard", dashboardRoutes(deps));
 
   app.use("/api", notFound);
   app.use(errorHandler);

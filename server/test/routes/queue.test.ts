@@ -200,3 +200,24 @@ describe("CSV export", () => {
     expect(csvCell(null)).toBe("");
   });
 });
+
+describe("alerts and dashboard over HTTP", () => {
+  it("require a session", async () => {
+    const { default: request } = await import("supertest");
+    expect((await request(t.app).get("/api/alerts/count")).status).toBe(401);
+    expect((await request(t.app).get("/api/dashboard")).status).toBe(401);
+  });
+
+  it("answer with the alert count, the alert list and the dashboard", async () => {
+    // The fixtures were created in Nov 2026 with real targets, so by the real clock they are all breached.
+    const count = (await sup.get("/alerts/count")).body.count as number;
+    const alerts = (await sup.get("/alerts")).body.items as { id: number; canAcknowledge: boolean }[];
+    expect(alerts.length).toBe(count);
+    expect(alerts.every((a) => a.canAcknowledge)).toBe(true);
+
+    const dashboard = await sup.get("/dashboard");
+    expect(dashboard.status).toBe(200);
+    expect(dashboard.body.resolvedPerWeek).toHaveLength(8);
+    expect(Object.keys(dashboard.body.headline)).toEqual(["open", "pending", "resolvedThisWeek", "breaching", "atRisk"]);
+  });
+});
