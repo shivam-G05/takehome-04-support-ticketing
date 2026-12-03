@@ -90,7 +90,7 @@ Nothing in the output. I wanted the history under my own name because I'm the on
 
 ### What you got
 
-The schema and migrations including the append only triggers, the three pure rule modules (transitions, SLA clock, permissions), the ticket services, and 80 tests. Docker wasn't running on my machine, so it went with PGlite for the database tests, which I ended up keeping on purpose (decision 12).
+The schema and migrations including the append only triggers, the three pure rule modules (transitions, SLA clock, permissions), the ticket services, and 80 tests. Docker wasn't running on my machine, so it went with PGlite for the database tests, which I ended up keeping on purpose.
 
 ### What was wrong, and what was done about it
 
@@ -98,7 +98,7 @@ The first database tests checked that Postgres's own message ("append only", "fo
 
 ### What you corrected
 
-I read the rule modules closely, since that's what I'd be asked about. The targets (1h, 4h, 24h, 72h), the 7 day reopen window and "only supervisors close, and only from Resolved" are choices I kept after going through them, and they're written up in decisions.md.
+I read the rule modules closely, since that's what I'd be asked about. The targets (1h, 4h, 24h, 72h), the 7 day reopen window and "only supervisors close, and only from Resolved" are choices I kept after going through them.
 
 ## Sessions 3 to 5: ticket API and page, queue, bulk, CSV, alerts, dashboard, seed
 
@@ -122,7 +122,7 @@ This session had the most mistakes, which is why it's the longest entry.
 
 ### What you corrected
 
-The dashboard definitions (what counts as "open", what "resolved this week" means, whether agents see team wide numbers) and the alert visibility rule came out of this session. I went through them and kept them, and wrote down why in decisions.md, because they're interpretations of the brief that a reviewer could reasonably disagree with.
+The dashboard definitions (what counts as "open", what "resolved this week" means, whether agents see team wide numbers) and the alert visibility rule came out of this session. I went through them and kept them, because they're interpretations of the brief that a reviewer could reasonably disagree with.
 
 ## Adding the job queue
 
