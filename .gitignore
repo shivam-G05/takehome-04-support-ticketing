@@ -13,3 +13,18 @@ venv/
 
 # Private drafts of the submission docs (verified, then copied by hand into the real files)
 dummy/
+
+# Editor, OS and tooling leftovers
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+coverage/
+*.tsbuildinfo
+.vercel/
+.claude/
+*.local
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
