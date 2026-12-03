@@ -4,13 +4,23 @@ These are the calls where there was a real alternative and I picked one. Two of 
 
 ## Decision 1
 
-**Stack: a separate Express API and React client.**
+**Stack: a separate Express API and a React client, both in TypeScript, on Postgres.**
 
-**Chose:** A TypeScript Express API on Render, a React client built with Vite on Vercel, Postgres on Neon.
+**Chose:** React with React Router and Tailwind on the client, built with Vite and hosted on Vercel. Node with Express on the server, hosted on Render. Postgres on Neon.
 
 **Rejected:** One Next.js app on Vercel, which was my first plan.
 
-**Why:** Express and React are what I'm fastest in, and the brief says to use what you're confident with. A separate API also makes "the rules are enforced on the server" easy to show, since every action goes through one HTTP API that can be hit directly with curl.
+**Why:** React, React Router, Tailwind, Node and Zod are what I already know, so I picked the stack where I would spend my time on the ticketing rules instead of on the framework. I use Zod to check every request body and the environment variables because it is small and gives readable error messages.
+
+A few pieces were new to me, and I picked them for a specific job:
+
+1. TanStack Query handles every API call on the client. It caches results, shows loading states and refreshes data after a change, so the alerts list and the dashboard stay current without me writing that by hand. The alerts refresh every minute.
+2. Drizzle with the pg driver talks to Postgres. I describe the tables once in TypeScript and the queries are checked against them, and it writes the migration files for me. It stays close to plain SQL, which I needed for the text search and the triggers that stop history being edited.
+3. bcryptjs hashes passwords. I chose the pure JavaScript version so it installs on Windows and on Render without any native build.
+4. Login uses a session cookie instead of a token in the browser. The server keeps only a hash of the session token in the database and the cookie is httpOnly, so page scripts can't read it, and logging out actually ends the session.
+5. Vitest runs the tests, and they run against PGlite, which is a real Postgres running in memory inside the test process. That way the tests check the real database rules, like the triggers and the search, without needing Docker or a database server running.
+
+A separate API also makes "the rules are enforced on the server" easy to show, since every action can be tried directly with curl.
 
 **Later reversed:** My first plan was Next.js as a single app, one codebase and one deploy, to save time. I switched before writing any code because I didn't want to spend the week learning the parts of Next I don't know well. The cost is two deploys and a cross site cookie problem, which is decision 2.
 
