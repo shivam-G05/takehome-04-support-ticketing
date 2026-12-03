@@ -32,7 +32,7 @@ Session 2 roughly matched the estimate. The one surprise was that Drizzle wraps 
 
 Sessions 3, 4 and 5 ended up as one long sitting rather than three separate ones. I still committed after each step, so the history shows the order (ticket routes, ticket page, queue server side, queue page, alerts and dashboard endpoints, seed, dashboard and alerts pages, Render blueprint). All three done checks passed. The parts that ate the most time were the seed (getting realistic data out of the real services with a simulated clock) and a few bugs I describe in the AI prompts doc.
 
-Session 6 is the deploy plus these docs, and is the part still in progress. Exact hours per session are recorded in SUBMISSION.md once I've added them up.
+Session 6 was the deploy plus these docs. The app is live now, and I checked each goal against the live API as both roles. Exact hours per session are recorded in SUBMISSION.md once I've added them up.
 
 After the deploy I added one more piece: emailing a ticket an hour after it breaches, with a job queue. I first built it as a free scheduler calling a secret protected endpoint, then moved it onto pg boss when I decided to use a queue, so that retries and duplicate protection would come from a library instead of my own code. Decision 2 has the details. It is not one of the ten goals.
 

@@ -1,12 +1,12 @@
 # Schema
 
-There are five migrations in server/drizzle. The first creates users and sessions, the second turns on the trigram extension, the third creates tickets, collaborators, replies, the timeline and alert acks, the fourth adds the append only triggers, and the fifth adds the table that remembers which breach emails were sent. pg boss makes its own tables in a separate schema called pgboss when the server starts, and those are not in my migrations. The Drizzle definitions are in server/src/db/schema.ts, and the enums there are built from the same lists the domain code uses, so the rules and the database can't disagree about what a status is.
+There are six migrations in server/drizzle. The first creates users and sessions, the second turns on the trigram extension, the third creates tickets, collaborators, replies, the timeline and alert acks, the fourth adds the append only triggers, the fifth adds the table that remembers which breach emails were sent, and the sixth adds the login lockout columns to users. pg boss makes its own tables in a separate schema called pgboss when the server starts, and those are not in my migrations. The Drizzle definitions are in server/src/db/schema.ts, and the enums there are built from the same lists the domain code uses, so the rules and the database can't disagree about what a status is.
 
 ## Table by table: what columns and types does each one have?
 
 **Enums.** User role is agent or supervisor. Ticket status is new, open, pending, resolved, closed. Priority is low, normal, high, urgent, declared in that order so sorting by priority just works. Category is bug, billing, how to, account, other. Reply author type is agent or customer. Event type covers created, edited, status changed, assigned, collaborator added, collaborator removed, reply added, archived, restored and alert acknowledged.
 
-**users.** An integer identity primary key. Email as text, unique, with a check that it's stored lowercase (the login route lowercases input). Name as text. Password hash as text (bcrypt). Role as the role enum. A created at timestamptz.
+**users.** An integer identity primary key. Email as text, unique, with a check that it's stored lowercase (the login route lowercases input). Name as text. Password hash as text (bcrypt). Role as the role enum. A created at timestamptz. Failed logins (integer, default 0, with a check that it is never negative) counts wrong passwords since the last good login, and locked until (nullable timestamptz) is set for 10 minutes when it reaches 5.
 
 **sessions.** The id is text: a SHA256 hash of the cookie token, so a database leak doesn't hand out live sessions. A user id (integer, foreign key to users, indexed, and the one foreign key that cascades on delete, since sessions aren't history). Expires at and created at, both timestamptz.
 

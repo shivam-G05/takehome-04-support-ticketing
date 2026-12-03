@@ -46,9 +46,11 @@ Also seeded as agents with the same password: `sam@helpdesk.test` and `taylor@he
 9. **History you cannot rewrite.** Done. Every change writes a timeline event, and Postgres triggers refuse UPDATE, DELETE and TRUNCATE on events and replies (tested with raw SQL).
 10. **SLA alerts.** Done. At risk (last quarter of the target) or breached, with a nav badge. Acks are per SLA cycle, so an alert comes back after a reopen that breaches again, and there's a test for exactly that.
 
-All ten are built and tested locally (142 passing tests). The app is now deployed (Vercel for the client, Render for the API, Neon for Postgres) and I logged in on the live URL, but I have not yet walked through every goal there as each role.
+All ten are built and tested (147 passing tests), and the app is deployed (Vercel for the client, Render for the API, Neon for Postgres). On the live URL I ran a script against the API as both roles. It covered all five demo logins, the queue with search, filters, sorting, paging and a total, the CSV export, the alert list and badge, the dashboard, ticket detail and replies, an illegal status move refused with a reason, an agent refused when reassigning, and bulk close and bulk reassign returning a result for every ticket. Those checks only read data or tried actions that should be refused, so the demo data was left alone. I have not yet clicked through the screens in a browser on the live site as each role.
 
-On top of the ten, there is one extra: a breach email. When a ticket has been past its response target for an hour, the assignee gets an email, or the supervisors do if nobody is assigned. It is sent once per ticket per SLA cycle, the ticket page shows who was emailed and when, and the sending is done by the job queue. In this demo every email goes to one inbox of mine, because the seeded users have made up addresses.
+On top of the ten, there is one extra: a breach email. When a ticket has been past its response target for an hour, the assignee gets an email, or the supervisors do if nobody is assigned. It is sent once per ticket per SLA cycle, the ticket page shows who was emailed and when, and the sending is done by the job queue. The queue has run on the live server and sent its first six breach emails. In this demo every email goes to one inbox of mine, because the seeded users have made up addresses.
+
+A few things beyond the brief on the security side. An account is locked for 10 minutes after 5 wrong passwords in a row, the API and the client both send security headers, and a CI workflow on GitHub typechecks, tests and builds every push.
 
 ## How much time did you actually spend?
 
@@ -56,8 +58,8 @@ Total hours: roughly what the dates below suggest. The work ran from 30 November
 
 ## What would you do next, with another 12 hours?
 
-1. Walk through every goal as each role on the live URL, including hitting forbidden endpoints with curl, and watch a real breach email arrive.
-2. A real test for two people acting on the same ticket at once. That needs a multi connection Postgres, since PGlite is single connection, so the row lock is in place but untested.
+1. Click through every screen on the live URL as each role, and try the actions the live checks left alone: creating, editing, archiving, replying and adding collaborators.
+2. Turn the concurrency check into a permanent test. I ran it once as a script on a temporary real Postgres with ten connections. In 20 races of two people resolving the same ticket at the same instant, exactly one won every time and the other was refused, with no duplicate timeline events. 20 races of a reassign against a status change also ended consistent. It isn't in the test suite, because the suite runs on single connection PGlite.
 3. Cursor pagination and a cached alert count, the first things I expect to strain at 100x (see docs/schema.md).
 4. A stretch goal. Probably automatic routing by category, since it fits the existing services cleanly.
 5. A per user timezone, so "this week" on the dashboard is the reader's week and not UTC's.
@@ -68,4 +70,5 @@ Total hours: roughly what the dates below suggest. The work ran from 30 November
 2. The client mirrors the API's types by hand, so a renamed field only shows up at runtime.
 3. Customer replies are logged by agents. With no inbound email, "the customer replied" is only as reliable as the agent who logs it, and that's the thing that restarts the clock.
 4. The queue only works while the free server is awake, so an overnight breach email can be up to about an hour late. A paid server that never sleeps would fix it, and so would a hosted scheduler that wakes the API at the exact time.
-5. The deploy slipping all the way to the end. I planned it first for good reasons and then didn't follow my own plan.
+5. No sign up, password reset or password change, on purpose. The demo logins are public, so anyone could change the supervisor's password and lock reviewers out. Login is throttled per account (the lockout) but not per IP address, because requests pass through Vercel and then Render and I couldn't check which address the app really sees. Password spraying across many accounts would not be slowed down.
+6. The deploy slipping all the way to the end. I planned it first for good reasons and then didn't follow my own plan.
