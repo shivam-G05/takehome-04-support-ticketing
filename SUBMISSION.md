@@ -4,7 +4,7 @@
 
 **GitHub repository:** `https://github.com/shivam-G05/takehome-04-support-ticketing`
 
-**Live application:** to be added after deploy
+**Live application:** https://takehome-04-support-ticketing-three.vercel.app
 
 ## Notes for the reviewer
 
@@ -46,15 +46,15 @@ Also seeded as agents with the same password: `sam@helpdesk.test` and `taylor@he
 9. **History you cannot rewrite.** Done. Every change writes a timeline event, and Postgres triggers refuse UPDATE, DELETE and TRUNCATE on events and replies (tested with raw SQL).
 10. **SLA alerts.** Done. At risk (last quarter of the target) or breached, with a nav badge. Acks are per SLA cycle, so an alert comes back after a reopen that breaches again, and there's a test for exactly that.
 
-All ten are built and tested locally (134 passing tests). What isn't done yet is the deploy, so none of this has been checked on a live URL.
+All ten are built and tested locally (134 passing tests). The app is now deployed (Vercel for the client, Render for the API, Neon for Postgres) and I logged in on the live URL, but I have not yet walked through every goal there as each role.
 
 ## How much time did you actually spend?
 
-Total hours: to be added after deploy. The work ran from 30 November to early December. Sessions 1 and 2 were separate sittings, sessions 3 to 5 ended up as one long sitting, and the deploy plus these docs is the last session. docs/plan.md has more on estimate versus reality.
+Total hours: roughly what the dates below suggest. The work ran from 30 November to early December. Sessions 1 and 2 were separate sittings, sessions 3 to 5 ended up as one long sitting, and the deploy plus these docs is the last session. docs/plan.md has more on estimate versus reality.
 
 ## What would you do next, with another 12 hours?
 
-1. Finish the deploy properly and walk through every goal as each role on the live URL, including hitting forbidden endpoints with curl.
+1. Walk through every goal as each role on the live URL, including hitting forbidden endpoints with curl.
 2. A real test for two people acting on the same ticket at once. That needs a multi connection Postgres, since PGlite is single connection, so the row lock is in place but untested.
 3. Cursor pagination and a cached alert count, the first things I expect to strain at 100x (see docs/schema.md).
 4. A stretch goal. Probably automatic routing by category, since it fits the existing services cleanly.

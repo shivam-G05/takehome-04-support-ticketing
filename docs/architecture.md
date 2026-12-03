@@ -18,7 +18,7 @@ They talk over HTTP and JSON. The browser only ever calls its own origin. Anythi
 2. The API is a free web service on Render, set up from render.yaml at the repo root. It builds the TypeScript, runs the migrations on every start (they're idempotent and the free plan has no separate pre deploy step) and has a health check endpoint. The free plan sleeps after about 15 minutes idle, so the first request after that is slow.
 3. The database is Postgres on Neon's free tier. The connection string lives only in Render's environment variables.
 
-Live URLs: to be added after deploy. As of writing, the deploy itself is the one piece not done yet, and the Render host in vercel.json is still a placeholder.
+Live URLs: the app is at takehome04 on Vercel (see SUBMISSION.md for the exact link) and the API runs on Render, with Vercel forwarding every api call to it.
 
 Locally, docker compose runs Postgres 16, and I run the dev servers for the API and client separately. The tests need nothing installed at all, because they use PGlite, which is Postgres compiled to WebAssembly running inside the test process.
 
