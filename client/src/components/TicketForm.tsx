@@ -98,7 +98,7 @@ export function TicketForm({ initial, submitLabel, pending, error, onSubmit, onC
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block space-y-1">
-      <span className="text-sm text-slate-600">{label}</span>
+      <span className="text-sm font-medium text-slate-700">{label}</span>
       {children}
     </label>
   );

@@ -2,16 +2,16 @@ import { Link } from "react-router";
 import { useDashboard } from "../api/insights";
 import { useMe } from "../auth/useAuth";
 import { ResolvedChart } from "../components/ResolvedChart";
-import { Card, ErrorBanner, StatusBadge } from "../components/ui";
+import { Card, ErrorBanner, PageLoading, StatusBadge } from "../components/ui";
 import { formatDateTime } from "../lib/format";
 
-const SERIES = "#257de0";
+const SERIES = "#6366f1";
 
 export function DashboardPage() {
   const { data: me } = useMe();
   const dashboard = useDashboard();
 
-  if (dashboard.isPending) return <p className="text-slate-500">Loading dashboard…</p>;
+  if (dashboard.isPending) return <PageLoading label="Loading dashboard…" />;
   if (dashboard.isError) return <ErrorBanner error={dashboard.error} />;
   const d = dashboard.data;
   const maxStatus = Math.max(1, ...d.byStatus.map((s) => s.count));
@@ -19,7 +19,7 @@ export function DashboardPage() {
   return (
     <div className={`space-y-4 ${dashboard.isRefetching ? "opacity-90" : ""}`}>
       <div className="flex flex-wrap items-baseline gap-3">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">Dashboard</h1>
         <span className="text-sm text-slate-500">
           {me?.role === "supervisor" ? "Whole team" : "Tickets you can see"} · archived tickets excluded · as of{" "}
           {formatDateTime(d.generatedAt)}
@@ -47,14 +47,14 @@ export function DashboardPage() {
         <Card title="Tickets by status">
           <ul className="space-y-2.5">
             {d.byStatus.map((s) => (
-              <li key={s.status} className="grid grid-cols-[88px_1fr] items-center gap-3 text-sm">
-                <Link to={`/tickets?status=${s.status}`} className="hover:underline">
+              <li key={s.status} className="grid grid-cols-[96px_1fr] items-center gap-3 text-sm">
+                <Link to={`/tickets?status=${s.status}`} className="rounded-md hover:opacity-80">
                   <StatusBadge status={s.status} />
                 </Link>
                 <div className="flex items-center gap-2" title={`${s.count} tickets`}>
                   {s.count > 0 && (
                     <div
-                      className="h-4 rounded-r"
+                      className="h-4 rounded-r-md"
                       style={{ width: `${(s.count / maxStatus) * 85}%`, background: SERIES }}
                     />
                   )}
@@ -67,47 +67,49 @@ export function DashboardPage() {
       </div>
 
       <Card title="Workload by agent">
-        <table className="w-full text-left text-sm tabular-nums">
-          <thead className="text-xs uppercase tracking-wide text-slate-500">
+        <div className="-mx-5 overflow-x-auto px-5">
+        <table className="w-full min-w-[520px] text-left text-sm tabular-nums">
+          <thead className="text-[11px] uppercase tracking-wider text-slate-500">
             <tr>
-              <th className="py-1.5">Agent</th>
-              <th className="py-1.5 text-right">New / Open</th>
-              <th className="py-1.5 text-right">Pending</th>
-              <th className="py-1.5 text-right">Resolved, awaiting close</th>
-              <th className="py-1.5 text-right">Breaching</th>
+              <th className="py-2.5">Agent</th>
+              <th className="py-2.5 text-right">New / Open</th>
+              <th className="py-2.5 text-right">Pending</th>
+              <th className="py-2.5 text-right">Resolved, awaiting close</th>
+              <th className="py-2.5 text-right">Breaching</th>
             </tr>
           </thead>
           <tbody>
             {d.byAgent.map((a) => (
               <tr key={a.id} className="border-t border-slate-100">
-                <td className="py-1.5">
-                  <Link to={`/tickets?assignee=${a.id}`} className="hover:underline">
+                <td className="py-2.5">
+                  <Link to={`/tickets?assignee=${a.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
                     {a.name}
                   </Link>
                 </td>
-                <td className="py-1.5 text-right">{a.active}</td>
-                <td className="py-1.5 text-right">{a.pending}</td>
-                <td className="py-1.5 text-right">{a.resolved}</td>
-                <td className="py-1.5 text-right">
+                <td className="py-2.5 text-right">{a.active}</td>
+                <td className="py-2.5 text-right">{a.pending}</td>
+                <td className="py-2.5 text-right">{a.resolved}</td>
+                <td className="py-2.5 text-right">
                   <Breaching n={a.breaching} />
                 </td>
               </tr>
             ))}
             <tr className="border-t border-slate-200 text-slate-600">
-              <td className="py-1.5">
-                <Link to="/tickets?assignee=none" className="hover:underline">
+              <td className="py-2.5">
+                <Link to="/tickets?assignee=none" className="hover:text-indigo-700">
                   Unassigned
                 </Link>
               </td>
-              <td className="py-1.5 text-right">{d.unassigned.active}</td>
-              <td className="py-1.5 text-right">{d.unassigned.pending}</td>
-              <td className="py-1.5 text-right">—</td>
-              <td className="py-1.5 text-right">
+              <td className="py-2.5 text-right">{d.unassigned.active}</td>
+              <td className="py-2.5 text-right">{d.unassigned.pending}</td>
+              <td className="py-2.5 text-right">—</td>
+              <td className="py-2.5 text-right">
                 <Breaching n={d.unassigned.breaching} />
               </td>
             </tr>
           </tbody>
         </table>
+        </div>
       </Card>
     </div>
   );
@@ -126,14 +128,22 @@ function Breaching({ n }: { n: number }) {
 
 function StatTile({ label, value, note, to, critical }: { label: string; value: number; note: string; to?: string; critical?: boolean }) {
   const body = (
-    <div className={`h-full rounded-lg border bg-white p-4 ${critical ? "border-red-300" : "border-slate-200"} ${to ? "hover:border-slate-400" : ""}`}>
-      <p className="text-sm text-slate-600">{label}</p>
-      <p className="mt-1 text-3xl font-semibold text-slate-900">{value.toLocaleString()}</p>
+    <div
+      className={`h-full rounded-xl border bg-white p-5 shadow-xs transition ${critical ? "border-red-300 bg-red-50/40 ring-1 ring-red-200" : "border-slate-200"} ${to ? "hover:border-slate-300 hover:shadow-sm" : ""}`}
+    >
+      <p className="text-sm font-medium text-slate-500">{label}</p>
+      <p className={`mt-2 text-3xl font-semibold tracking-tight tabular-nums ${critical ? "text-red-700" : "text-slate-900"}`}>{value.toLocaleString()}</p>
       <p className={`mt-1 text-xs ${critical ? "font-medium text-red-700" : "text-slate-500"}`}>
         {critical && <span aria-hidden>⚠ </span>}
         {note}
       </p>
     </div>
   );
-  return to ? <Link to={to}>{body}</Link> : body;
+  return to ? (
+    <Link to={to} className="block rounded-xl">
+      {body}
+    </Link>
+  ) : (
+    body
+  );
 }

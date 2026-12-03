@@ -52,6 +52,17 @@ export function formatDuration(totalSeconds: number): string {
   return `${m}m`;
 }
 
+/** Like formatDuration but down to the second, for a clock that ticks: 2d 4h 05m 09s, 59m 07s. */
+export function formatClock(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const d = Math.floor(s / 86_400);
+  const h = Math.floor((s % 86_400) / 3600);
+  const two = (n: number) => String(n).padStart(2, "0");
+  const rest = `${two(Math.floor((s % 3600) / 60))}m ${two(s % 60)}s`;
+  if (d > 0) return `${d}d ${h}h ${rest}`;
+  return h > 0 ? `${h}h ${rest}` : rest;
+}
+
 /** "due in 3h 05m" / "overdue by 20m", relative to now. */
 export function formatDue(dueAt: string, now = Date.now()): string {
   const diffS = (new Date(dueAt).getTime() - now) / 1000;

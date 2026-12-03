@@ -18,8 +18,8 @@ export function NewTicketPage() {
 
   return (
     <div className="max-w-3xl space-y-4">
-      <h1 className="text-2xl font-semibold">New ticket</h1>
-      <div className="rounded-lg border border-slate-200 bg-white p-6">
+      <h1 className="text-2xl font-semibold text-slate-900">New ticket</h1>
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
         <TicketForm
           initial={EMPTY_TICKET}
           submitLabel="Create ticket"

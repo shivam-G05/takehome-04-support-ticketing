@@ -5,7 +5,7 @@ import { useState } from "react";
  * title names it). Plain HTML columns; eight bars don't need a chart library.
  * Hover or focus a column for its value; the table view carries every value.
  */
-const SERIES = "#257de0"; // categorical slot 1 / sequential blue
+const SERIES = "#6366f1"; // accent (indigo-500)
 const GRID = "#e7e7e7";
 const BASELINE = "#c2c2c2";
 const PLOT_H = 180;

@@ -16,5 +16,12 @@ export function RequireAuth() {
 }
 
 export function FullPageMessage({ text }: { text: string }) {
-  return <div className="grid min-h-screen place-items-center text-slate-500">{text}</div>;
+  return (
+    <div className="grid min-h-screen place-items-center px-4 text-sm text-slate-500" role="status">
+      <div className="flex items-center gap-3">
+        {text.endsWith("…") && <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-600" />}
+        {text}
+      </div>
+    </div>
+  );
 }

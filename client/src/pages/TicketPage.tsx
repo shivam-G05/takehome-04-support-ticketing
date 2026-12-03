@@ -1,28 +1,33 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
+import { ApiError } from "../api/http";
 import { useReplies, useTeam, useTicket, useTicketCommand, useTimeline } from "../api/tickets";
 import { STATUSES, type TicketDetail, type TicketStatus, type TimelineEntry } from "../api/types";
 import { TicketForm } from "../components/TicketForm";
-import { Button, Card, ErrorBanner, inputClass, PriorityBadge, SlaBadge, StatusBadge } from "../components/ui";
+import { Button, Card, EmptyState, ErrorBanner, inputClass, PriorityBadge, SlaBadge, StatusBadge } from "../components/ui";
 import {
   CATEGORY_LABELS,
+  formatClock,
   formatDateTime,
-  formatDue,
   formatDuration,
   PRIORITY_LABELS,
   STATUS_LABELS,
 } from "../lib/format";
+import { useNow } from "../lib/useNow";
 
 export function TicketPage() {
   const id = Number(useParams().id);
   const ticket = useTicket(id);
 
-  if (ticket.isPending) return <p className="text-slate-500">Loading ticket…</p>;
-  if (ticket.isError) {
+  if (ticket.isPending) return <EmptyState loading title="Loading ticket…" />;
+  // A failed background refresh keeps the page (and any half-written reply);
+  // a 404 means the ticket is no longer ours to see.
+  const gone = ticket.error instanceof ApiError && ticket.error.status === 404;
+  if (ticket.data === undefined || gone) {
     return (
       <div className="space-y-3">
         <ErrorBanner error={ticket.error} />
-        <Link to="/tickets" className="text-sm underline">
+        <Link to="/tickets" className="text-sm font-medium text-indigo-600 hover:text-indigo-800">
           Back to the queue
         </Link>
       </div>
@@ -37,25 +42,25 @@ function TicketView({ ticket }: { ticket: TicketDetail }) {
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Link to="/tickets" className="text-sm text-slate-500 hover:underline">
+        <Link to="/tickets" className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-slate-900">
           ← Queue
         </Link>
-        <h1 className="text-2xl font-semibold">
-          <span className="text-slate-400">#{ticket.id}</span> {ticket.subject}
+        <h1 className="text-2xl font-semibold text-slate-900">
+          <span className="font-normal tabular-nums text-slate-400">#{ticket.id}</span> {ticket.subject}
         </h1>
         <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
           <StatusBadge status={ticket.status} />
           <PriorityBadge priority={ticket.priority} />
-          <span className="rounded bg-slate-100 px-2 py-0.5 text-xs">{CATEGORY_LABELS[ticket.category]}</span>
+          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium leading-5 text-slate-600 ring-1 ring-inset ring-slate-200">{CATEGORY_LABELS[ticket.category]}</span>
           <SlaBadge health={ticket.sla.health} />
-          <span>
+          <span className="text-slate-500">
             Opened {formatDateTime(ticket.createdAt)} by {ticket.createdBy.name}
           </span>
         </div>
       </div>
 
       {ticket.archivedAt && (
-        <p className="rounded border border-slate-300 bg-slate-100 px-3 py-2 text-sm">
+        <p className="rounded-md border border-slate-300 bg-slate-100 px-3 py-2 text-sm text-slate-700">
           Archived on {formatDateTime(ticket.archivedAt)}. It is hidden from the queue and can't be changed until it is
           restored. Its history is kept.
         </p>
@@ -70,7 +75,7 @@ function TicketView({ ticket }: { ticket: TicketDetail }) {
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
-                className={`-mb-px border-b-2 px-3 py-2 text-sm capitalize ${tab === t ? "border-slate-900 font-medium" : "border-transparent text-slate-500"}`}
+                className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium capitalize transition-colors ${tab === t ? "border-indigo-600 text-slate-900" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"}`}
               >
                 {t}
               </button>
@@ -84,7 +89,7 @@ function TicketView({ ticket }: { ticket: TicketDetail }) {
           <SlaCard ticket={ticket} />
           <PeopleCard ticket={ticket} />
           <Card title="Requester">
-            <p className="text-sm">{ticket.requesterName}</p>
+            <p className="text-sm font-medium text-slate-900">{ticket.requesterName}</p>
             <p className="text-sm text-slate-500">{ticket.requesterEmail}</p>
           </Card>
           <ArchiveCard ticket={ticket} />
@@ -163,14 +168,18 @@ function Conversation({ ticket }: { ticket: TicketDetail }) {
 
   return (
     <div className="space-y-3">
-      {replies.isPending && <p className="text-sm text-slate-500">Loading replies…</p>}
+      {replies.isPending && <EmptyState loading title="Loading replies…" />}
       <ErrorBanner error={replies.error} />
-      {replies.data?.length === 0 && <p className="text-sm text-slate-500">No replies yet.</p>}
+      {replies.data?.length === 0 && (
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white">
+          <EmptyState title="No replies yet." />
+        </div>
+      )}
       <ol className="space-y-3">
         {replies.data?.map((r) => (
           <li
             key={r.id}
-            className={`rounded-lg border p-3 ${
+            className={`rounded-xl border p-4 shadow-xs ${
               r.isInternal
                 ? "border-amber-200 bg-amber-50"
                 : r.authorType === "customer"
@@ -182,7 +191,7 @@ function Conversation({ ticket }: { ticket: TicketDetail }) {
               <span className="font-medium text-slate-800">
                 {r.authorType === "customer" ? ticket.requesterName : r.author.name}
               </span>
-              {r.isInternal && <span className="rounded bg-amber-200 px-1.5 text-amber-900">Internal note</span>}
+              {r.isInternal && <span className="rounded-md bg-amber-200 px-1.5 font-medium text-amber-900">Internal note</span>}
               {r.authorType === "customer" && <span>customer · logged by {r.author.name}</span>}
               <span className="ml-auto">{formatDateTime(r.createdAt)}</span>
             </div>
@@ -192,10 +201,10 @@ function Conversation({ ticket }: { ticket: TicketDetail }) {
       </ol>
 
       {ticket.permissions.reply ? (
-        <form onSubmit={submit} className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+        <form onSubmit={submit} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
           <div className="flex flex-wrap gap-3 text-sm">
             {REPLY_MODES.map((m) => (
-              <label key={m.mode} className="flex items-center gap-1">
+              <label key={m.mode} className="flex cursor-pointer items-center gap-1.5">
                 <input type="radio" name="mode" checked={mode === m.mode} onChange={() => setMode(m.mode)} />
                 {m.label}
               </label>
@@ -221,16 +230,16 @@ function Conversation({ ticket }: { ticket: TicketDetail }) {
 
 function Timeline({ ticketId }: { ticketId: number }) {
   const timeline = useTimeline(ticketId);
-  if (timeline.isPending) return <p className="text-sm text-slate-500">Loading timeline…</p>;
+  if (timeline.isPending) return <EmptyState loading title="Loading timeline…" />;
   if (timeline.isError) return <ErrorBanner error={timeline.error} />;
 
   return (
     <div className="space-y-2">
       <p className="text-xs text-slate-500">The timeline is append-only: nobody, including supervisors, can edit or delete it.</p>
-      <ol className="relative space-y-3 border-l border-slate-200 pl-4">
+      <ol className="relative ml-1.5 space-y-4 border-l border-slate-200 pl-5">
         {timeline.data.map((e) => (
           <li key={e.id} className="text-sm">
-            <span className="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full border-2 border-white bg-slate-400" />
+            <span className="absolute -left-[7px] mt-1.5 h-3 w-3 rounded-full border-2 border-white bg-slate-400 ring-1 ring-slate-200" />
             <div className="flex flex-wrap items-baseline gap-x-2">
               <span className="font-medium">{e.actor.name}</span>
               <span>{describeEvent(e)}</span>
@@ -351,6 +360,12 @@ function SlaCard({ ticket }: { ticket: TicketDetail }) {
   const command = useTicketCommand(ticket.id);
   const { sla } = ticket;
   const alerting = sla.health === "at_risk" || sla.health === "breached";
+  const running = sla.dueAt !== null;
+  const now = useNow(1000, running);
+  // While the clock runs, both numbers follow from the due time, so they tick
+  // between fetches and always add up to the target. Stopped: the server's total.
+  const leftS = sla.dueAt ? Math.ceil((new Date(sla.dueAt).getTime() - now) / 1000) : 0;
+  const usedS = running ? sla.targetS - leftS : sla.elapsedS;
 
   return (
     <Card title="Response clock">
@@ -360,8 +375,18 @@ function SlaCard({ ticket }: { ticket: TicketDetail }) {
           Target {formatDuration(sla.targetS)} for {PRIORITY_LABELS[ticket.priority].toLowerCase()} priority.
         </p>
         <p className="text-slate-600">
-          Used {formatDuration(sla.elapsedS)} in cycle {sla.cycle}
-          {sla.dueAt ? ` · ${formatDue(sla.dueAt)}` : ""}.
+          Used <span className="tabular-nums">{formatClock(usedS)}</span> in cycle {sla.cycle}
+          {running && (
+            <>
+              {" · "}
+              <span
+                className={`tabular-nums ${leftS < 0 ? "font-semibold text-red-700" : sla.health === "at_risk" ? "font-semibold text-amber-800" : ""}`}
+              >
+                {leftS >= 0 ? `due in ${formatClock(leftS)}` : `overdue by ${formatClock(-leftS)}`}
+              </span>
+            </>
+          )}
+          .
         </p>
         {sla.health === "paused" && (
           <p className="text-xs text-slate-500">

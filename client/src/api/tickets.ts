@@ -21,6 +21,8 @@ export function useTicket(id: number) {
   return useQuery({
     queryKey: ticketKeys.detail(id),
     queryFn: async () => (await api<{ ticket: TicketDetail }>(`/tickets/${id}`)).ticket,
+    // While the clock runs, re-ask so the health badge and the actions stay current.
+    refetchInterval: (query) => (query.state.data?.sla.dueAt ? 10_000 : false),
   });
 }
 

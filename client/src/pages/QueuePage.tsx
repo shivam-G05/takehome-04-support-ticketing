@@ -4,7 +4,21 @@ import { useBulk, useQueue, type BulkResponse, type QueueItem } from "../api/que
 import { useTeam } from "../api/tickets";
 import { CATEGORIES, PRIORITIES, STATUSES } from "../api/types";
 import { useMe } from "../auth/useAuth";
-import { Button, ErrorBanner, fieldClass, inputClass, PriorityBadge, SlaBadge, StatusBadge } from "../components/ui";
+import {
+  Button,
+  buttonBase,
+  buttonVariants,
+  EmptyState,
+  ErrorBanner,
+  fieldClass,
+  inputClass,
+  PriorityBadge,
+  SlaBadge,
+  slaRowClass,
+  StatusBadge,
+  tableHeadClass,
+  tableWrapClass,
+} from "../components/ui";
 import { CATEGORY_LABELS, formatDateTime, formatDue, PRIORITY_LABELS, STATUS_LABELS } from "../lib/format";
 
 const PAGE_SIZE = 25;
@@ -69,26 +83,26 @@ export function QueuePage({ scope }: { scope: "all" | "mine" }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{scope === "mine" ? "My tickets" : archivedView ? "Archived tickets" : "Queue"}</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{scope === "mine" ? "My tickets" : archivedView ? "Archived tickets" : "Queue"}</h1>
         {scope === "mine" && <span className="text-sm text-slate-500">Assigned to you or shared with you</span>}
         <div className="ml-auto flex gap-2">
-          <a href={`/api/tickets/export.csv?${exportQuery}`} className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100">
+          <a href={`/api/tickets/export.csv?${exportQuery}`} className={`${buttonBase} ${buttonVariants.secondary}`}>
             Export CSV
           </a>
-          <Link to="/tickets/new" className="rounded bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-700">
+          <Link to="/tickets/new" className={`${buttonBase} ${buttonVariants.primary}`}>
             New ticket
           </Link>
         </div>
       </div>
 
-      <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
-        <div className="flex flex-wrap gap-3">
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="flex flex-wrap gap-2">
           <input
             type="search"
             placeholder="Search subject and description…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className={`${inputClass} max-w-sm`}
+            className={`${inputClass} sm:max-w-sm`}
           />
           <select value={params.get("category") ?? ""} onChange={(e) => setParam("category", e.target.value)} className={fieldClass}>
             <option value="">All categories</option>
@@ -127,15 +141,15 @@ export function QueuePage({ scope }: { scope: "all" | "mine" }) {
             <option value="priority:asc">Lowest priority</option>
           </select>
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 pt-3 text-sm">
           <ChipGroup label="Status" values={STATUSES} labels={STATUS_LABELS} active={multi("status")} onToggle={(v) => toggle("status", v)} />
           <ChipGroup label="Priority" values={PRIORITIES} labels={PRIORITY_LABELS} active={multi("priority")} onToggle={(v) => toggle("priority", v)} />
-          <label className="flex items-center gap-1 text-slate-600">
+          <label className="flex cursor-pointer items-center gap-2 text-slate-600">
             <input type="checkbox" checked={archivedView} onChange={(e) => setParam("archived", e.target.checked ? "only" : null)} />
             Show archived only
           </label>
           {params.size > 0 && (
-            <button type="button" className="text-slate-500 underline" onClick={() => { setSearch(""); setParams(new URLSearchParams()); }}>
+            <button type="button" className="text-sm font-medium text-indigo-600 hover:text-indigo-800" onClick={() => { setSearch(""); setParams(new URLSearchParams()); }}>
               Clear filters
             </button>
           )}
@@ -156,12 +170,12 @@ export function QueuePage({ scope }: { scope: "all" | "mine" }) {
 
       <ErrorBanner error={queue.error} />
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+      <div className={tableWrapClass}>
+        <table className="data-table w-full text-left text-sm">
+          <thead className={tableHeadClass}>
             <tr>
               {isSupervisor && (
-                <th className="w-8 px-3 py-2">
+                <th className="w-10">
                   <input
                     type="checkbox"
                     aria-label="Select all on this page"
@@ -170,12 +184,12 @@ export function QueuePage({ scope }: { scope: "all" | "mine" }) {
                   />
                 </th>
               )}
-              <th className="px-3 py-2">Ticket</th>
-              <th className="px-3 py-2">Status</th>
-              <th className="px-3 py-2">Priority</th>
-              <th className="px-3 py-2">Assignee</th>
-              <th className="px-3 py-2">Response clock</th>
-              <th className="px-3 py-2">Updated</th>
+              <th>Ticket</th>
+              <th>Status</th>
+              <th>Priority</th>
+              <th>Assignee</th>
+              <th>Response clock</th>
+              <th>Updated</th>
             </tr>
           </thead>
           <tbody className={queue.isPlaceholderData ? "opacity-60" : ""}>
@@ -196,16 +210,16 @@ export function QueuePage({ scope }: { scope: "all" | "mine" }) {
               />
             ))}
             {data?.items.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-3 py-8 text-center text-slate-500">
-                  No tickets match these filters.
+              <tr className="hover:!bg-transparent">
+                <td colSpan={7}>
+                  <EmptyState title="No tickets match these filters." hint="Try removing a filter or searching for something else." />
                 </td>
               </tr>
             )}
             {queue.isPending && (
-              <tr>
-                <td colSpan={7} className="px-3 py-8 text-center text-slate-500">
-                  Loading…
+              <tr className="hover:!bg-transparent">
+                <td colSpan={7}>
+                  <EmptyState loading title="Loading…" />
                 </td>
               </tr>
             )}
@@ -214,7 +228,7 @@ export function QueuePage({ scope }: { scope: "all" | "mine" }) {
       </div>
 
       {data && (
-        <div className="flex items-center justify-between text-sm text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
           <span>
             {data.total === 0
               ? "0 tickets"
@@ -224,7 +238,7 @@ export function QueuePage({ scope }: { scope: "all" | "mine" }) {
             <Button disabled={page <= 1} onClick={() => setParam("page", String(page - 1))}>
               Previous
             </Button>
-            <span>
+            <span className="tabular-nums">
               Page {page} of {pages}
             </span>
             <Button disabled={page >= pages} onClick={() => setParam("page", String(page + 1))}>
@@ -252,14 +266,14 @@ function ChipGroup<T extends string>({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-1">
-      <span className="mr-1 text-slate-500">{label}:</span>
+      <span className="mr-1 text-xs font-medium uppercase tracking-wide text-slate-500">{label}</span>
       {values.map((v) => (
         <button
           key={v}
           type="button"
           aria-pressed={active.includes(v)}
           onClick={() => onToggle(v)}
-          className={`rounded-full border px-2.5 py-0.5 text-xs ${active.includes(v) ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 text-slate-600 hover:bg-slate-100"}`}
+          className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${active.includes(v) ? "border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700" : "border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:bg-slate-50"}`}
         >
           {labels[v]}
         </button>
@@ -270,32 +284,32 @@ function ChipGroup<T extends string>({
 
 function Row({ ticket: t, selectable, selected, onSelect }: { ticket: QueueItem; selectable: boolean; selected: boolean; onSelect: (on: boolean) => void }) {
   return (
-    <tr className={`border-b border-slate-100 last:border-0 ${selected ? "bg-sky-50" : "hover:bg-slate-50"}`}>
+    <tr className={`border-b border-slate-100 last:border-0 ${slaRowClass(t.sla.health)} ${selected ? "!bg-indigo-50/60" : ""}`}>
       {selectable && (
-        <td className="px-3 py-2">
+        <td>
           <input type="checkbox" aria-label={`Select ticket ${t.id}`} checked={selected} onChange={(e) => onSelect(e.target.checked)} />
         </td>
       )}
-      <td className="px-3 py-2">
-        <Link to={`/tickets/${t.id}`} className="font-medium hover:underline">
-          <span className="text-slate-400">#{t.id}</span> {t.subject}
+      <td>
+        <Link to={`/tickets/${t.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
+          <span className="font-normal tabular-nums text-slate-400">#{t.id}</span> {t.subject}
         </Link>
-        <div className="text-xs text-slate-500">
+        <div className="mt-0.5 text-xs text-slate-500">
           {CATEGORY_LABELS[t.category]} · {t.requesterName}
         </div>
       </td>
-      <td className="px-3 py-2">
+      <td>
         <StatusBadge status={t.status} />
       </td>
-      <td className="px-3 py-2">
+      <td>
         <PriorityBadge priority={t.priority} />
       </td>
-      <td className="px-3 py-2">{t.assignee?.name ?? <span className="text-slate-400">Unassigned</span>}</td>
-      <td className="px-3 py-2">
+      <td>{t.assignee?.name ?? <span className="text-slate-400">Unassigned</span>}</td>
+      <td>
         <SlaBadge health={t.sla.health} />
-        {t.sla.dueAt && <div className="text-xs text-slate-500">{formatDue(t.sla.dueAt)}</div>}
+        {t.sla.dueAt && <div className="mt-1 text-xs text-slate-500">{formatDue(t.sla.dueAt)}</div>}
       </td>
-      <td className="whitespace-nowrap px-3 py-2 text-slate-500">{formatDateTime(t.updatedAt)}</td>
+      <td className="whitespace-nowrap text-slate-500">{formatDateTime(t.updatedAt)}</td>
     </tr>
   );
 }
@@ -311,9 +325,9 @@ function BulkBar({ ids, agents, onResult }: BulkBarProps) {
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm">
+    <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{ids.length} selected</span>
+        <span className="mr-1 font-medium text-indigo-900">{ids.length} selected</span>
         <select value={assignee} onChange={(e) => setAssignee(e.target.value)} className={`${fieldClass} py-1`}>
           <option value="">Reassign to…</option>
           {agents.map((a) => (
@@ -337,7 +351,7 @@ function BulkBar({ ids, agents, onResult }: BulkBarProps) {
 /** What happened to each selected ticket: done, or refused and why. */
 function BulkResultPanel({ result, onDismiss }: { result: BulkResponse; onDismiss: () => void }) {
   return (
-    <div role="status" className="rounded-lg border border-slate-200 bg-white p-3 text-sm">
+    <div role="status" className="rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-xs">
       <div className="mb-2 flex items-center justify-between">
         <strong>
           {result.succeeded} succeeded, {result.failed} refused
