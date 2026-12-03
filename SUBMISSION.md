@@ -27,11 +27,11 @@ Also seeded as agents with the same password: `sam@helpdesk.test` and `taylor@he
 
 **Frontend:** React with TypeScript on Vite, React Router, TanStack Query and Tailwind. It's what I'm quickest with. The one chart is plain HTML, no chart library.
 
-**Backend:** Express 5 with TypeScript, zod and Drizzle. Again, what I know best, and having every rule behind one HTTP API makes "enforced on the server" easy to show and to test.
+**Backend:** Express 5 with TypeScript, zod and Drizzle. Again, what I know best, and having every rule behind one HTTP API makes "enforced on the server" easy to show and to test. For the one job that has to run while nobody is looking, emailing a ticket an hour after it breaches, I added pg boss, a job queue that keeps its jobs in the same Postgres database, and Resend to send the mail. Decision 2 in docs/decisions.md explains why.
 
 **Database:** Postgres. I wanted triggers for the uneditable history, enums, and trigram search, and Postgres has all three. Neon in production, Docker locally, PGlite in tests.
 
-**Hosting:** Vercel for the client, Render for the API, Neon for the database, all free tiers. Vercel forwards the API path to Render so the login cookie stays first party.
+**Hosting:** Vercel for the client, Render for the API, Neon for the database, all free tiers. Vercel forwards the API path to Render so the login cookie stays first party. A small GitHub workflow calls the API's health check once an hour, because the queue only runs while the free Render server is awake.
 
 ## Goal checklist
 
@@ -46,7 +46,9 @@ Also seeded as agents with the same password: `sam@helpdesk.test` and `taylor@he
 9. **History you cannot rewrite.** Done. Every change writes a timeline event, and Postgres triggers refuse UPDATE, DELETE and TRUNCATE on events and replies (tested with raw SQL).
 10. **SLA alerts.** Done. At risk (last quarter of the target) or breached, with a nav badge. Acks are per SLA cycle, so an alert comes back after a reopen that breaches again, and there's a test for exactly that.
 
-All ten are built and tested locally (134 passing tests). The app is now deployed (Vercel for the client, Render for the API, Neon for Postgres) and I logged in on the live URL, but I have not yet walked through every goal there as each role.
+All ten are built and tested locally (142 passing tests). The app is now deployed (Vercel for the client, Render for the API, Neon for Postgres) and I logged in on the live URL, but I have not yet walked through every goal there as each role.
+
+On top of the ten, there is one extra: a breach email. When a ticket has been past its response target for an hour, the assignee gets an email, or the supervisors do if nobody is assigned. It is sent once per ticket per SLA cycle, the ticket page shows who was emailed and when, and the sending is done by the job queue. In this demo every email goes to one inbox of mine, because the seeded users have made up addresses.
 
 ## How much time did you actually spend?
 
@@ -54,7 +56,7 @@ Total hours: roughly what the dates below suggest. The work ran from 30 November
 
 ## What would you do next, with another 12 hours?
 
-1. Walk through every goal as each role on the live URL, including hitting forbidden endpoints with curl.
+1. Walk through every goal as each role on the live URL, including hitting forbidden endpoints with curl, and watch a real breach email arrive.
 2. A real test for two people acting on the same ticket at once. That needs a multi connection Postgres, since PGlite is single connection, so the row lock is in place but untested.
 3. Cursor pagination and a cached alert count, the first things I expect to strain at 100x (see docs/schema.md).
 4. A stretch goal. Probably automatic routing by category, since it fits the existing services cleanly.
@@ -65,4 +67,5 @@ Total hours: roughly what the dates below suggest. The work ran from 30 November
 1. The visibility rule exists twice: once in TypeScript for a single ticket, and once in SQL for lists. A test checks they agree ticket by ticket, but someone changing one could still forget the other.
 2. The client mirrors the API's types by hand, so a renamed field only shows up at runtime.
 3. Customer replies are logged by agents. With no inbound email, "the customer replied" is only as reliable as the agent who logs it, and that's the thing that restarts the clock.
-4. The deploy slipping all the way to the end. I planned it first for good reasons and then didn't follow my own plan.
+4. The queue only works while the free server is awake, so an overnight breach email can be up to about an hour late. A paid server that never sleeps would fix it, and so would a hosted scheduler that wakes the API at the exact time.
+5. The deploy slipping all the way to the end. I planned it first for good reasons and then didn't follow my own plan.

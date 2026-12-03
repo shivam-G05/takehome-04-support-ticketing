@@ -124,6 +124,24 @@ This session had the most mistakes, which is why it's the longest entry.
 
 The dashboard definitions (what counts as "open", what "resolved this week" means, whether agents see team wide numbers) and the alert visibility rule came out of this session. I went through them and kept them, and wrote down why in decisions.md, because they're interpretations of the brief that a reviewer could reasonably disagree with.
 
+## Adding the job queue
+
+### Prompt
+
+Three prompts, in order. First: "i want to implement this feature that if breach is there of 1 hour it will send an email how can i do that". Then: "i want to use an queue tell me what we can use and will we deploy and what services we can add". Then: "lets use pg boss implement it tell me what you need then tell me what has changed on ui after that update the architectre and replace the 2 nd decision use humanized language update the md files accordingly".
+
+### What you got
+
+For the first prompt, a plan that used a free GitHub schedule to call a protected endpoint on the API every 10 minutes, a table remembering which breaches were already emailed, and Resend for sending. It was built and tested. For the second, a comparison of pg boss, BullMQ with Redis and hosted queues like QStash, with pg boss recommended because it needs no new service. For the third, pg boss with two queues (a sweep and a per ticket email job), the endpoint removed, an hourly health check ping in its place, a new line on the ticket page showing who was emailed, and the architecture, schema, plan, submission and decision 2 updated.
+
+### What went wrong
+
+One thing. The code assumed that giving each email job a singleton key was enough to stop duplicates. I checked pg boss against Neon in a scratch schema, and a second job with the same key was accepted. Only the exclusive queue policy refused it. The notifications table was already a second guard, which is why a duplicate could never have sent two emails, but the code comment would have been wrong.
+
+### What you corrected
+
+The queue policy, as above. I also left the automated tests on the plain functions rather than on pg boss itself, and said so in decision 2.
+
 ## Writing these docs
 
 ### Prompt

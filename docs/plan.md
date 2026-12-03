@@ -34,6 +34,8 @@ Sessions 3, 4 and 5 ended up as one long sitting rather than three separate ones
 
 Session 6 is the deploy plus these docs, and is the part still in progress. Exact hours per session are recorded in SUBMISSION.md once I've added them up.
 
+After the deploy I added one more piece: emailing a ticket an hour after it breaches, with a job queue. I first built it as a free scheduler calling a secret protected endpoint, then moved it onto pg boss when I decided to use a queue, so that retries and duplicate protection would come from a library instead of my own code. Decision 2 has the details. It is not one of the ten goals.
+
 Lesson for next time: I'd treat "deploy in session 1" as non negotiable instead of letting it slide, and I'd budget an extra hour for seed data, which I badly underestimated.
 
 ## What did you cut when you ran short?
@@ -42,7 +44,7 @@ What I planned to cut first if time ran short was visual polish, a user manageme
 
 What actually got cut or left out:
 
-1. Any stretch goal. All the time went into the ten required goals and their tests.
+1. Most stretch goals. All the time went into the ten required goals and their tests, apart from the breach email described above.
 2. User management, sign up and password reset. Users come from the seed.
 3. A responsive layout. It's usable on a laptop, I haven't tried hard on a phone.
 4. A test for two people acting on the same ticket at the same time. The row lock is there, but the test database is single connection so I couldn't cover it.

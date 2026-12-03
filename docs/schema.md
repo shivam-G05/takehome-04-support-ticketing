@@ -1,6 +1,6 @@
 # Schema
 
-There are four migrations in server/drizzle. The first creates users and sessions, the second turns on the trigram extension, the third creates tickets, collaborators, replies, the timeline and alert acks, and the fourth adds the append only triggers. The Drizzle definitions are in server/src/db/schema.ts, and the enums there are built from the same lists the domain code uses, so the rules and the database can't disagree about what a status is.
+There are five migrations in server/drizzle. The first creates users and sessions, the second turns on the trigram extension, the third creates tickets, collaborators, replies, the timeline and alert acks, the fourth adds the append only triggers, and the fifth adds the table that remembers which breach emails were sent. pg boss makes its own tables in a separate schema called pgboss when the server starts, and those are not in my migrations. The Drizzle definitions are in server/src/db/schema.ts, and the enums there are built from the same lists the domain code uses, so the rules and the database can't disagree about what a status is.
 
 ## Table by table: what columns and types does each one have?
 
@@ -22,15 +22,17 @@ Ticket indexes: status, assignee, created at, updated at, a trigram GIN index on
 
 **alert acks.** Ticket id and SLA cycle together form the primary key. Acked by (foreign key to users) and acked at (timestamptz).
 
+**sla notifications.** Ticket id and SLA cycle together form the primary key, so a breach can only ever be emailed once. Recipients as text (the addresses, joined with commas) and sent at (timestamptz). The ticket id is a foreign key that restricts deletes. The email worker inserts the row before it sends, and deletes it again if sending fails.
+
 ## Which relationships are one to many, and which are many to many?
 
-One to many: a user to the tickets they're the primary assignee of, a user to the tickets they created, a ticket to its replies, a ticket to its events, a ticket to its alert acks (at most one per SLA cycle), and a user to their sessions.
+One to many: a user to the tickets they're the primary assignee of, a user to the tickets they created, a ticket to its replies, a ticket to its events, a ticket to its alert acks (at most one per SLA cycle), a ticket to its breach emails (at most one per SLA cycle), and a user to their sessions.
 
 Many to many: tickets and users as collaborators, through the ticket collaborators table. A ticket can have any number of collaborators and an agent can collaborate on any number of tickets.
 
 ## Which constraints are enforced by the database, and which by application code, and why did you draw the line there?
 
-In the database: foreign keys (restricting deletes on everything that carries history, so nothing with a timeline can vanish, with sessions as the only cascade), the unique email, the check constraints listed above, one ack per ticket per cycle via the primary key, and the triggers that raise on UPDATE, DELETE and TRUNCATE of the timeline and replies.
+In the database: foreign keys (restricting deletes on everything that carries history, so nothing with a timeline can vanish, with sessions as the only cascade), the unique email, the check constraints listed above, one ack and one breach email per ticket per cycle via the primary keys, and the triggers that raise on UPDATE, DELETE and TRUNCATE of the timeline and replies.
 
 In the application: who may do what (roles, assignee, collaborator), which status moves are legal, the 7 day reopen window, and the SLA clock maths.
 
@@ -38,7 +40,7 @@ The line is roughly this. The database holds the rules that must be true no matt
 
 ## What did you deliberately denormalise?
 
-1. **The SLA clock on the ticket.** Elapsed seconds, running since and due at could all be worked out from the status change events every time. Storing the due time makes "breaching" and "at risk" a plain indexed comparison with now, with no background job.
+1. **The SLA clock on the ticket.** Elapsed seconds, running since and due at could all be worked out from the status change events every time. Storing the due time makes "breaching" and "at risk" a plain indexed comparison with now. The same stored time lets the sweep find tickets that breached an hour ago with one query.
 2. **Current status and assignee on the ticket,** even though the full history is in the timeline. The queue filters on them constantly.
 3. **The search text column,** generated, so search hits one indexed column instead of two.
 4. **Requester name and email on the ticket** instead of a requesters table. Requesters never log in and nothing else needs a requester record. If I added a customer portal this would be the first thing to normalise.

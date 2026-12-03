@@ -1,6 +1,6 @@
 # Decisions
 
-These are the calls where there was a real alternative and I picked one. Two of them I later reversed (1 and 10), and each says what changed my mind.
+These are the calls where there was a real alternative and I picked one. Three of them I later reversed (1, 2 and 10), and each says what changed my mind.
 
 ## Decision 1
 
@@ -22,17 +22,21 @@ A few pieces were new to me, and I picked them for a specific job:
 
 A separate API also makes "the rules are enforced on the server" easy to show, since every action can be tried directly with curl.
 
-**Later reversed:** My first plan was Next.js as a single app, one codebase and one deploy, to save time. I switched before writing any code because I didn't want to spend the week learning the parts of Next I don't know well. The cost is two deploys and a cross site cookie problem, which is decision 2.
+**Later reversed:** My first plan was Next.js as a single app, one codebase and one deploy, to save time. I switched before writing any code because I didn't want to spend the week learning the parts of Next I don't know well. I added pg boss for background jobs later, which is decision 2. The cost of this split is two deploys and a cross site cookie problem. I got around that by having Vercel forward everything under the api path to Render, so the browser only ever talks to one site and the login cookie works normally.
 
 ## Decision 2
 
-**Vercel forwards the API path to Render.**
+**A job queue on Postgres (pg boss), which I first said no to.**
 
-**Chose:** The client's vercel.json rewrites everything under /api to the Render service, so the browser only ever talks to one origin and the session cookie is a plain first party cookie with SameSite set to Lax.
+**Chose:** pg boss, a queue library that keeps its jobs in a few tables in the same Postgres database, with the worker running inside the Express API on Render. There are two queues. A sweep job runs every 15 minutes (and once whenever the server wakes up). It looks for tickets that have been breaching for at least an hour and puts one email job per ticket on the second queue. The email job looks at the ticket again, because it may have been resolved since, then claims that breach in a small notifications table and sends the email through Resend. The email goes to the assignee, or to the supervisors if nobody is assigned. If the email provider is down the job fails, and pg boss retries it up to five times with a growing delay, starting at a minute. Alerts, the nav badge and the dashboard are still plain queries over the stored due time (decision 3). The queue is only for things that have to happen while nobody has the app open.
 
-**Rejected:** Calling Render directly with a cross site cookie (SameSite None), which Safari blocks and Chrome is moving towards blocking. Also rejected a token in localStorage, which any injected script can read.
+**Rejected:** BullMQ with Redis, the best known Node queue. It needs a Redis to host, and it polls constantly, which would eat the free limits on a hosted one. I also built a first version without any queue, where a free GitHub schedule called a secret protected endpoint on the API every 10 minutes. It worked, but retries, duplicate protection and scheduling would all have been code I wrote and had to trust, and it needed a shared secret in two places. A hosted queue like QStash or Inngest was the third option. It means another account and key, and my jobs living with an outside company.
 
-**Why:** It's the only option I found that keeps an httpOnly cookie working in every browser with no CORS setup. Vite's dev proxy does the same thing locally, so dev and production behave the same way.
+**Why:** Nothing new to host, because the jobs sit in the Neon database I already have and the worker is part of the API. Retries with backoff come with the library. I wanted two guards against a double email. The queue policy on the email queue is "exclusive", so only one job per breach can be waiting or running at a time. I found out the hard way that a unique key alone doesn't do that, by trying it against Neon and getting a duplicate back. The notifications table is the second guard, and it's the one that lasts after a job has finished. A ticket that is reopened and breaches again is a new SLA cycle, so it gets a new email.
+
+**What it costs:** The worker only runs while Render is awake, and the free plan sleeps. So a small GitHub workflow calls the health check once an hour, and the server runs a sweep as soon as it starts. Overnight, an email can be up to about an hour late. I kept it to once an hour on purpose, because the worker polls every 30 seconds and that keeps the free Neon database awake too, and its compute hours are limited. The demo users have made up addresses and Resend only delivers to my own address until I own a domain, so a setting sends every email to one inbox and says who it was meant for. The sweep and email logic are plain functions, and the tests run them on PGlite with a fake mailer. I didn't write automated tests for pg boss itself. I checked its behaviour by hand against Neon in a scratch schema, which I deleted afterwards.
+
+**Later reversed:** My first answer here was "no queue at all", and that was right for the ten required goals, since alerts need nothing running on a schedule. It stopped being right when I wanted an email an hour after a breach, because that has to be sent by something that is running when nobody has the page open.
 
 ## Decision 3
 
