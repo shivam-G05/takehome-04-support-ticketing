@@ -395,6 +395,11 @@ function SlaCard({ ticket }: { ticket: TicketDetail }) {
               : "Stopped: the ticket is resolved or closed."}
           </p>
         )}
+        {ticket.breachEmail && (
+          <p className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-800">
+            Breach email sent to {ticket.breachEmail.recipients.join(", ")} on {formatDateTime(ticket.breachEmail.sentAt)}.
+          </p>
+        )}
         {alerting && sla.acknowledged && <p className="text-xs text-slate-500">Alert acknowledged for this cycle.</p>}
         {alerting && !sla.acknowledged && ticket.permissions.acknowledgeAlert && (
           <Button disabled={command.isPending} onClick={() => command.mutate({ kind: "acknowledgeAlert" })}>

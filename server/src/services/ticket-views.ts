@@ -3,7 +3,7 @@
  * The write side lives in tickets.ts; nothing here changes data.
  */
 import { and, asc, eq, inArray } from "drizzle-orm";
-import { alertAcks, replies, ticketCollaborators, ticketEvents, tickets, users, type Ticket } from "../db/schema.js";
+import { alertAcks, replies, slaNotifications, ticketCollaborators, ticketEvents, tickets, users, type Ticket } from "../db/schema.js";
 import { can, permissionsFor, type Action, type TicketAccess } from "../domain/permissions.js";
 import { elapsedSeconds, slaHealth, TARGET_S, type SlaHealth } from "../domain/sla.js";
 import { allowedTargets, checkTransition, REOPEN_WINDOW_MS } from "../domain/transitions.js";
@@ -37,6 +37,8 @@ export type TicketDetail = Omit<Ticket, "searchText" | "slaCycle" | "slaElapsedS
   createdBy: UserRef;
   collaborators: UserRef[];
   sla: SlaView & { acknowledged: boolean };
+  /** The breach email sent for the current SLA cycle, if one has gone out. */
+  breachEmail: { sentAt: Date; recipients: string[] } | null;
   /** Statuses the ticket may legally move to right now (the lifecycle rule only, not permissions). */
   allowedStatuses: TicketStatus[];
   /** For a closed ticket: the last moment it can be reopened. */
@@ -81,6 +83,11 @@ export async function getTicketDetail({ db, actor, now }: Ctx, ticketId: number)
     .from(alertAcks)
     .where(and(eq(alertAcks.ticketId, ticketId), eq(alertAcks.slaCycle, ticket.slaCycle)));
 
+  const [emailed] = await db
+    .select({ sentAt: slaNotifications.sentAt, recipients: slaNotifications.recipients })
+    .from(slaNotifications)
+    .where(and(eq(slaNotifications.ticketId, ticketId), eq(slaNotifications.slaCycle, ticket.slaCycle)));
+
   const { searchText: _s, slaCycle: _c, slaElapsedS: _e, slaRunningSince: _r, slaDueAt: _d, ...fields } = ticket;
   return {
     ...fields,
@@ -88,6 +95,7 @@ export async function getTicketDetail({ db, actor, now }: Ctx, ticketId: number)
     createdBy: refs.get(ticket.createdById) ?? { id: ticket.createdById, name: "Unknown" },
     collaborators,
     sla: { ...slaView(ticket, now), acknowledged: ack !== undefined },
+    breachEmail: emailed ? { sentAt: emailed.sentAt, recipients: emailed.recipients.split(", ") } : null,
     allowedStatuses: allowedTargets(ticket.status).filter(
       (to) => checkTransition(ticket.status, to, { closedAt: ticket.closedAt, now }).ok,
     ),

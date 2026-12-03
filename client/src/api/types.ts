@@ -67,6 +67,7 @@ export type TicketDetail = {
   createdBy: UserRef;
   collaborators: UserRef[];
   sla: Sla & { acknowledged: boolean };
+  breachEmail: { sentAt: string; recipients: string[] } | null;
   allowedStatuses: TicketStatus[];
   reopenUntil: string | null;
   permissions: Record<Action, boolean>;

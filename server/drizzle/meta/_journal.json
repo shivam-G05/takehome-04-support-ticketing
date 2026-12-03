@@ -29,6 +29,13 @@
       "when": 1796145845762,
       "tag": "0003_append_only_history",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796326153273,
+      "tag": "0004_sla_notifications",
+      "breakpoints": true
     }
   ]
 }

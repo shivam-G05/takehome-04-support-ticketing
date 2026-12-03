@@ -17,3 +17,14 @@ services:
         value: production
       - key: DATABASE_URL
         sync: false # set by hand in the Render dashboard: the Neon connection string
+      # pg-boss (the job queue) needs Node 22.12 or newer.
+      - key: NODE_VERSION
+        value: "22"
+      # Breach emails. RESEND_API_KEY comes from resend.com (free tier).
+      - key: RESEND_API_KEY
+        sync: false
+      - key: APP_URL
+        value: https://takehome-04-support-ticketing-three.vercel.app
+      # Demo users have made-up addresses, so send every breach email to this inbox.
+      - key: MAIL_REDIRECT_TO
+        sync: false

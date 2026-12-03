@@ -4,6 +4,14 @@ const EnvSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   PORT: z.coerce.number().int().positive().default(4000),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  // The job queue (pg-boss) keeps its jobs in this same database. It is on unless QUEUE_ENABLED=false.
+  QUEUE_ENABLED: z.enum(["true", "false"]).default("true"),
+  // Breach emails (all optional). Without RESEND_API_KEY the emails are only logged.
+  RESEND_API_KEY: z.string().min(1).optional(),
+  MAIL_FROM: z.string().default("Helpdesk <onboarding@resend.dev>"),
+  APP_URL: z.string().url().optional(),
+  // Demo: send every email to this one address instead of the real recipients.
+  MAIL_REDIRECT_TO: z.string().email().optional(),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

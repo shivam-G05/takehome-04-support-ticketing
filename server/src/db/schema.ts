@@ -218,6 +218,25 @@ export const alertAcks = pgTable(
   (t) => [primaryKey({ columns: [t.ticketId, t.slaCycle] })],
 );
 
+/**
+ * One breach email per ticket per SLA cycle. The row is written before the
+ * email goes out (and removed again if sending fails), so two overlapping
+ * checks can't both email about the same breach. A reopen bumps the cycle,
+ * so a ticket that breaches again gets a new email.
+ */
+export const slaNotifications = pgTable(
+  "sla_notifications",
+  {
+    ticketId: integer("ticket_id")
+      .notNull()
+      .references(() => tickets.id, { onDelete: "restrict" }),
+    slaCycle: integer("sla_cycle").notNull(),
+    recipients: text("recipients").notNull(),
+    sentAt: timestamptz("sent_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.ticketId, t.slaCycle] })],
+);
+
 export type User = typeof users.$inferSelect;
 export type UserRole = Role;
 export type Ticket = typeof tickets.$inferSelect;
