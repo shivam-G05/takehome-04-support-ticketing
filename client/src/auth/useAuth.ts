@@ -34,10 +34,14 @@ export function useLogout() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api<void>("/auth/logout", { method: "POST" }),
-    onSettled: () => {
-      // Drop every cached response from the previous user before showing the login page.
-      qc.clear();
+    onSettled: async () => {
+      // Order matters. Marking the user signed out FIRST notifies the route guard, which is still
+      // subscribed to this query, so it redirects to the login page. qc.clear() would detach that
+      // subscription and the screen would never update.
       qc.setQueryData(ME_KEY, null);
+      // Then drop every other cached response, so the next person to sign in never sees this user's data.
+      await qc.cancelQueries({ predicate: (q) => q.queryKey[0] !== ME_KEY[0] });
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== ME_KEY[0] });
     },
   });
 }
