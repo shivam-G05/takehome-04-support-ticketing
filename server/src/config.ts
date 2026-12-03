@@ -32,3 +32,7 @@ export function loadEnv(): Env {
 
 export const SESSION_COOKIE = "sid";
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Wrong passwords allowed before an account is locked, and for how long. */
+export const MAX_FAILED_LOGINS = 5;
+export const LOCKOUT_MS = 10 * 60 * 1000;

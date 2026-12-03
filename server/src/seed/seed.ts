@@ -32,7 +32,14 @@ for (const u of DEMO_USERS) {
     .values({ ...u, passwordHash })
     .onConflictDoUpdate({
       target: users.email,
-      set: { name: sql`excluded.name`, role: sql`excluded.role`, passwordHash: sql`excluded.password_hash` },
+      set: {
+        name: sql`excluded.name`,
+        role: sql`excluded.role`,
+        passwordHash: sql`excluded.password_hash`,
+        // Re running the seed also unlocks the demo accounts.
+        failedLogins: sql`0`,
+        lockedUntil: sql`null`,
+      },
     });
 }
 console.log(`Seeded ${DEMO_USERS.length} users.`);

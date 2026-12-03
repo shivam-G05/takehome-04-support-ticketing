@@ -1,5 +1,6 @@
 import cookieParser from "cookie-parser";
 import express from "express";
+import helmet from "helmet";
 import { sql } from "drizzle-orm";
 import { errorHandler, notFound, requireJsonForWrites } from "./middleware/errors.js";
 import { authRoutes } from "./routes/auth.js";
@@ -21,6 +22,8 @@ export function createApp(deps: AppDeps) {
   // Behind Render's proxy (and Vercel's rewrite): trust the first hop for req.ip / req.secure.
   app.set("trust proxy", 1);
   app.disable("x-powered-by");
+  // Security headers (no sniffing, no framing, a strict policy). The API only returns JSON and CSV.
+  app.use(helmet());
 
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());

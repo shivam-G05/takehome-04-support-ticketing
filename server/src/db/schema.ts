@@ -51,8 +51,12 @@ export const users = pgTable(
     passwordHash: text("password_hash").notNull(),
     role: userRole("role").notNull(),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
+    // Wrong passwords since the last good login or lockout. Reaching the limit locks the account for a while.
+    failedLogins: integer("failed_logins").notNull().default(0),
+    lockedUntil: timestamptz("locked_until"),
   },
   (t) => [
+    check("users_failed_logins_valid", sql`${t.failedLogins} >= 0`),
     // Emails are compared case-insensitively by always storing them lowercase.
     check("users_email_lowercase", sql`${t.email} = lower(${t.email})`),
   ],
