@@ -1,3 +1,4 @@
+import { Logo } from "../components/Logo";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
@@ -40,11 +41,7 @@ export function LoginPage() {
     <div className="grid min-h-screen place-items-center bg-gradient-to-b from-slate-100 to-slate-50 px-4 py-10">
       <div className="w-full max-w-sm">
       <div className="mb-6 flex flex-col items-center gap-3 text-center">
-        <span aria-hidden className="grid h-11 w-11 place-items-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
-          <svg viewBox="0 0 20 20" fill="currentColor" className="h-5 w-5">
-            <path d="M3 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3a2 2 0 0 1-2-2V5Z" />
-          </svg>
-        </span>
+        <Logo className="h-12 w-12 drop-shadow-md" />
         <div>
           <h1 className="text-xl font-semibold text-slate-900">Sign in to Helpdesk</h1>
           <p className="mt-1 text-sm text-slate-500">Support ticketing for your team</p>

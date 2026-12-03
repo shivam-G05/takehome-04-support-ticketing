@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router";
 import { useAlertCount } from "../api/insights";
 import { useLogout, useMe } from "../auth/useAuth";
+import { Logo } from "./Logo";
 
 type NavItem = { to: string; label: string; agentsOnly?: boolean };
 
@@ -30,11 +31,7 @@ export function Layout() {
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:gap-6">
           <Link to="/" className="flex shrink-0 items-center gap-2 font-semibold text-slate-900">
-            <span aria-hidden className="grid h-7 w-7 place-items-center rounded-lg bg-indigo-600 text-white shadow-sm">
-              <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
-                <path d="M3 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3a2 2 0 0 1-2-2V5Z" />
-              </svg>
-            </span>
+            <Logo className="h-7 w-7" />
             <span className="hidden sm:inline">Helpdesk</span>
           </Link>
           <nav className="-mx-1 flex min-w-0 flex-1 gap-0.5 overflow-x-auto px-1" aria-label="Main">
