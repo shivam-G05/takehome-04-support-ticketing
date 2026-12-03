@@ -13,7 +13,12 @@ const server = createApp({ db, secureCookies: env.NODE_ENV === "production" }).l
 
 // The queue starts after the API is listening. If it can't start, tickets still work and only emails stop.
 let queue: RunningQueue | null = null;
-if (env.QUEUE_ENABLED === "true") {
+if (env.QUEUE_ENABLED !== "true") {
+  console.log("Job queue is switched off (QUEUE_ENABLED=false).");
+} else if (env.NODE_ENV === "production" && !env.RESEND_API_KEY) {
+  // Without a way to send, the queue would record breaches as emailed when no email went out.
+  console.warn("RESEND_API_KEY is not set, so the job queue was not started and no breach emails will be sent.");
+} else {
   const baseMailer = env.RESEND_API_KEY ? resendMailer(env.RESEND_API_KEY, env.MAIL_FROM) : consoleMailer;
   const mailer = env.MAIL_REDIRECT_TO ? redirectingMailer(baseMailer, env.MAIL_REDIRECT_TO) : baseMailer;
   startQueue({ connectionString: env.DATABASE_URL, db, mailer, appUrl: env.APP_URL })
